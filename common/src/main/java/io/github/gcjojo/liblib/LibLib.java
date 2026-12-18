@@ -31,6 +31,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Pose;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.jetbrains.annotations.Nullable;
@@ -140,6 +141,15 @@ public final class LibLib {
 
             while (TEST_SCREEN_KEY.consumeClick()) {
                 minecraft.setScreen(new TestGui(Component.literal("Test GUI")));
+
+                Mannequin testMannequin = new Mannequin(LibLibEntities.MANNEQUIN.get(), minecraft.level);
+                testMannequin.setLocalOnly(true);
+                testMannequin.setPos(minecraft.player.getX(), minecraft.player.getY(), minecraft.player.getZ());
+
+                testMannequin.setProfileByName("GCJOJO");
+                testMannequin.setPose(Pose.CROUCHING);
+
+                minecraft.level.addEntity(testMannequin);
             }
             while (TOGGLE_GUI_PIVOT_KEY.consumeClick())
                 GuiElement.DEBUG_DRAW_PIVOT_POINT = !GuiElement.DEBUG_DRAW_PIVOT_POINT;

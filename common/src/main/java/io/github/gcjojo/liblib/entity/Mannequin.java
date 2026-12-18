@@ -420,4 +420,11 @@ public class Mannequin extends Avatar {
         }
         return DataResult.error(() -> "Unknown model part: " + id);
     }
+
+    @Override
+    public void setPose(final Pose pose) {
+        if (VALID_POSES.contains(pose)) {
+            super.setPose(pose);
+        }
+    }
 }
