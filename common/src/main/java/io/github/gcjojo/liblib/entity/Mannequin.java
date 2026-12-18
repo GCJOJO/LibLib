@@ -36,7 +36,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 
-// Backported from 26.1 with help from claude slop
+// Backported from 1.21.9 with help from claude slop
+// https://minecraft.wiki/w/Mannequin
 
 /**
  * <pre>
