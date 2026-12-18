@@ -60,7 +60,7 @@ jobs:
           files: neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
 
           name: LibLib NeoForge ${{ github.event.release.tag_name }}
-          version-type: release
+          version-type: beta
           changelog: ${{ github.event.release.body }}
 
           loaders: neoforge
