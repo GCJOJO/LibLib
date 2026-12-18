@@ -40,7 +40,7 @@ jobs:
           files: fabric/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
 
           name: LibLib Fabric ${{ github.event.release.tag_name }}
-          version-type: beta
+          version-type: alpha
           changelog: ${{ github.event.release.body }}
 
           loaders: fabric
@@ -58,7 +58,7 @@ jobs:
           files: neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
 
           name: LibLib NeoForge ${{ github.event.release.tag_name }}
-          version-type: beta
+          version-type: alpha
           changelog: ${{ github.event.release.body }}
 
           loaders: neoforge

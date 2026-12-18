@@ -210,6 +210,14 @@ public class Mannequin extends Avatar {
         setProfile(new ResolvableProfile(profile));
     }
 
+    public void setProfileByName(final String name) {
+        setProfile(new ResolvableProfile(Optional.of(name), Optional.empty(), new PropertyMap()));
+    }
+
+    public void setProfileById(final String name) {
+        setProfile(new ResolvableProfile(Optional.of(name), Optional.empty(), new PropertyMap()));
+    }
+
     private static CompoundTag encodeProfile(final ResolvableProfile profile) {
         return ResolvableProfile.CODEC.encodeStart(NbtOps.INSTANCE, profile)
                 .resultOrPartial(err -> LibLib.getLogger().error("Failed to encode mannequin profile: {}", err))
@@ -412,6 +420,4 @@ public class Mannequin extends Avatar {
         }
         return DataResult.error(() -> "Unknown model part: " + id);
     }
-
-
 }
