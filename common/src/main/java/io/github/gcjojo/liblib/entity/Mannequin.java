@@ -5,6 +5,8 @@ import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import io.github.gcjojo.liblib.LibLib;
+import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -137,6 +139,10 @@ public class Mannequin extends Avatar {
     private final NonNullList<ItemStack> handItems = NonNullList.withSize(2, ItemStack.EMPTY);
     private final NonNullList<ItemStack> armorItems = NonNullList.withSize(4, ItemStack.EMPTY);
 
+    @Getter
+    @Setter
+    private boolean localOnly; // True of mannequin was spawned only on a client
+
     public Mannequin(final EntityType<Mannequin> type, final Level level) {
         super(type, level);
         this.description = DEFAULT_DESCRIPTION;
@@ -179,25 +185,25 @@ public class Mannequin extends Avatar {
     }
 
     public void setProfile(final ResolvableProfile profile) {
-        this.pendingProfile = profile;
-        this.entityData.set(DATA_PROFILE, encodeProfile(profile));
-        this.profileCache = null;
+        this.applyProfile(profile);
 
         if(profile.isResolved()) return;
 
-        if (!this.level().isClientSide) {
-            if(this.level().getServer() != null)
-            {
-                profile.resolve().thenAcceptAsync(this::setProfile, this.level().getServer());
-            }
-            else {
-                profile.resolve().thenAcceptAsync(resolved -> {
-                    if(this.pendingProfile == profile) {
-                        this.setProfile(resolved);
-                    }
-                }, clientExecutor);
-            }
-        }
+        if(this.level().isClientSide && !this.localOnly) return;
+
+        final Executor executor = this.level().getServer() != null ? this.level().getServer() : clientExecutor;
+
+        profile.resolve().thenAcceptAsync(resolved -> {
+            if(this.pendingProfile == profile)
+                this.applyProfile(resolved);
+        }, executor);
+    }
+
+    public void applyProfile(final ResolvableProfile profile)
+    {
+        this.pendingProfile = profile;
+        this.entityData.set(DATA_PROFILE, encodeProfile(profile));
+        this.profileCache = null;
     }
 
     public void setProfile(final GameProfile profile) {

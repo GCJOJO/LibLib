@@ -8,6 +8,14 @@ architectury {
 }
 
 loom {
+    runs {
+        client {
+            programArg "--width"
+            programArg "1600"
+            programArg "--height"
+            programArg "900"
+        }
+    }
     neoForge {
         mixin {
             "liblib.mixins.json"

@@ -7,6 +7,17 @@ architectury {
     fabric()
 }
 
+loom {
+    runs {
+        client {
+            programArg "--width"
+            programArg "1600"
+            programArg "--height"
+            programArg "900"
+        }
+    }
+}
+
 configurations {
     common {
         canBeResolved = true
