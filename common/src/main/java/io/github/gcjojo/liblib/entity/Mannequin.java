@@ -33,6 +33,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Executor;
 
 // Backported from 26.1 with help from claude slop
@@ -214,8 +215,8 @@ public class Mannequin extends Avatar {
         setProfile(new ResolvableProfile(Optional.of(name), Optional.empty(), new PropertyMap()));
     }
 
-    public void setProfileById(final String name) {
-        setProfile(new ResolvableProfile(Optional.of(name), Optional.empty(), new PropertyMap()));
+    public void setProfileById(final UUID id) {
+        setProfile(new ResolvableProfile(Optional.empty(), Optional.of(id), new PropertyMap()));
     }
 
     private static CompoundTag encodeProfile(final ResolvableProfile profile) {
