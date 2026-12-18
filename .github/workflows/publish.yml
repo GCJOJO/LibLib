@@ -1,0 +1,78 @@
+name: Publish
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses : actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.target_commitsh }}
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup gradle
+        uses : gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: 'basic'
+          gradle-version: '8.8'
+
+      - name: Build
+        run: gradle build
+
+      - name: Publish Fabric
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          files: fabric/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
+
+          name: LibLib Fabric ${{ github.event.release.tag_name }}
+          version-type: beta
+          changelog: ${{ github.event.release.body }}
+
+          loaders: fabric
+          game-versions: 1.21.1
+          java: 21
+
+      - name: Publish NeoForge
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          files: neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar
+
+          name: LibLib NeoForge ${{ github.event.release.tag_name }}
+          version-type: release
+          changelog: ${{ github.event.release.body }}
+
+          loaders: neoforge
+          game-versions: 1.21.1
+          java: 21
+
+      - name: Attach jars to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          shopt -s extglob
+          gh release upload "${{ github.event.release.tag_name }}" \
+            fabric/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar \
+            neoforge/build/libs/!(*-@(dev-shadow|sources|dev|javadoc)).jar \
+            --clobber
