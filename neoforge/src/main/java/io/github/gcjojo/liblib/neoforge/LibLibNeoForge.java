@@ -1,6 +1,7 @@
 package io.github.gcjojo.liblib.neoforge;
 
 import io.github.gcjojo.liblib.LibLib;
+import io.github.gcjojo.liblib.LibLibClient;
 import io.github.gcjojo.liblib.events.LibLibEvents;
 import io.github.gcjojo.liblib.neoforge.utils.NeoForgePlayerDataManager;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,7 +31,7 @@ public final class LibLibNeoForge {
     @Mod(value = LibLib.MOD_ID, dist = Dist.CLIENT)
     public static class ClientModEntryForge {
         public ClientModEntryForge() {
-            LibLib.initClient();
+            LibLibClient.initClient();
 
             NeoForge.EVENT_BUS.register(new ClientEventHandler());
         }

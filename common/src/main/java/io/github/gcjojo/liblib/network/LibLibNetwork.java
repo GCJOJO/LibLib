@@ -81,6 +81,10 @@ public class LibLibNetwork {
         NetworkManager.registerS2CPayloadType(ClearAllFadesPayload.TYPE, ClearAllFadesPayload.STREAM_CODEC);
 
         NetworkManager.registerS2CPayloadType(ShakePayload.TYPE, ShakePayload.STREAM_CODEC);
+
+        NetworkManager.registerS2CPayloadType(ClearShakePayload.TYPE, ClearShakePayload.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(ClearAllShakePayload.TYPE, ClearAllShakePayload.STREAM_CODEC);
+        NetworkManager.registerS2CPayloadType(ClearCameraPayload.TYPE, ClearCameraPayload.STREAM_CODEC);
     }
 
     public static void registerClientReceiver() {
