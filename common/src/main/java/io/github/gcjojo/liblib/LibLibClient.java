@@ -4,6 +4,7 @@ import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.platform.Platform;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
+import io.github.gcjojo.liblib.client.ClientCameraManager;
 import io.github.gcjojo.liblib.client.FadeManager;
 import io.github.gcjojo.liblib.client.compat.DistantHorizonsCompat;
 import io.github.gcjojo.liblib.client.entities.LibLibRenderers;
@@ -49,8 +50,7 @@ public class LibLibClient {
         KeyMappingRegistry.register(TOGGLE_GUI_SCISSORS_KEY);
 
         ClientTickEvent.CLIENT_POST.register(minecraft -> {
-            // TODO FIX BEFORE USING THIS FEATURE
-            // ClientCameraManager.tick();
+            ClientCameraManager.tick();
 
             if (Platform.isModLoaded("distanthorizons")) DistantHorizonsCompat.tick(minecraft);
 

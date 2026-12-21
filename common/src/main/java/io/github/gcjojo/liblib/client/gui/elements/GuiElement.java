@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.gcjojo.liblib.math.Color;
-import io.github.gcjojo.liblib.utils.MathUtils;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
@@ -150,8 +149,7 @@ public abstract class GuiElement {
     public abstract void tick();
 
     public void setAlpha(int newAlpha) {
-        this.color = new Color(color.red, color.green, color.blue, newAlpha);
-        color.alpha = MathUtils.clamp(newAlpha, 0, 255);
+        this.color = new Color(color.red, color.green, color.blue, Math.clamp(newAlpha, 0, 255));
     }
 
     public void addChild(GuiElement child) {

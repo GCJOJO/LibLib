@@ -29,10 +29,12 @@ public class CameraManager {
     }
 
     public static void setCameraPosition(ServerPlayer serverPlayer, Vec3 cameraPos, Easing easing, float easeTime) {
+        CameraChunkLoader.allow(serverPlayer);
         NetworkManager.sendToPlayer(serverPlayer, new LibLibNetwork.CameraPosTargetPayload(cameraPos, easing, easeTime));
     }
 
     public static void setCameraPosition(Collection<ServerPlayer> serverPlayers, Vec3 cameraPos, Easing easing, float easeTime) {
+        serverPlayers.forEach(CameraChunkLoader::allow);
         NetworkManager.sendToPlayers(serverPlayers, new LibLibNetwork.CameraPosTargetPayload(cameraPos, easing, easeTime));
     }
 
@@ -61,18 +63,22 @@ public class CameraManager {
     }
 
     public static void setCameraTarget(ServerPlayer serverPlayer, Vec3 newPos, Vector3f newRot, Easing easing, float easeTime) {
+        CameraChunkLoader.allow(serverPlayer);
         NetworkManager.sendToPlayer(serverPlayer, new LibLibNetwork.CameraTargetPayload(newPos, newRot, easing, easeTime));
     }
 
     public static void setCameraTarget(Collection<ServerPlayer> serverPlayers, Vec3 newPos, Vector3f newRot, Easing easing, float easeTime) {
+        serverPlayers.forEach(CameraChunkLoader::allow);
         NetworkManager.sendToPlayers(serverPlayers, new LibLibNetwork.CameraTargetPayload(newPos, newRot, easing, easeTime));
     }
 
     public static void setCameraMovement(ServerPlayer serverPlayer, Vec3 oldPos, Vector3f oldRot, Vec3 newPos, Vector3f newRot, Easing easing, float easeTime ) {
+        CameraChunkLoader.allow(serverPlayer);
         NetworkManager.sendToPlayer(serverPlayer, new LibLibNetwork.CameraMovementPayload(oldPos, oldRot, newPos, newRot, easing, easeTime));
     }
 
     public static void setCameraMovement(Collection<ServerPlayer> serverPlayers, Vec3 oldPos, Vector3f oldRot, Vec3 newPos, Vector3f newRot, Easing easing, float easeTime ) {
+        serverPlayers.forEach(CameraChunkLoader::allow);
         NetworkManager.sendToPlayers(serverPlayers, new LibLibNetwork.CameraMovementPayload(oldPos, oldRot, newPos, newRot, easing, easeTime));
     }
 

@@ -1,141 +1,110 @@
 package io.github.gcjojo.liblib;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
-import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
+import net.minecraft.core.SectionPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 // Claude Slop
 public class CameraChunkLoader {
     private static final TicketType<ChunkPos> TICKET =
-            TicketType.create("liblib_camera", Comparator.comparingLong(ChunkPos::toLong));
+            TicketType.create("liblib_camera", Comparator.comparingLong(ChunkPos::toLong), 20);
 
-    private static final int BUDGET_PER_TICK = 24;   // chunks envoyés par tick
-    private static final int TIMEOUT_TICKS = 100;    // plus de paquet client pendant 5 s : on arrête
+    private static final int TIMEOUT_TICKS = 100;
+    private static final int ENTITY_UPDATE_TICKS = 5;
+    private static final int REFRESH_TICKS = 200;
 
-    private static final class State {
-        ChunkPos center;
-        int radius;
-        long lastPacketTick;
-        final Set<Long> sent = new HashSet<>();
-        final Set<Long> pending = new LinkedHashSet<>();
+    private static final class View {
+        ResourceKey<Level> dimension;
+        Vec3 position;
+        int lastPacketTick;
     }
 
-    private static final Map<UUID, State> STATES = new HashMap<>();
+    private static final Map<UUID, View> VIEWS = new HashMap<>();
+    private static final Map<UUID, Integer> REFRESH_UNTIL = new HashMap<>();
+    private static final Set<UUID> ALLOWED = new HashSet<>();
 
-    private static boolean inRange(long packed, ChunkPos center, int r) {
-        ChunkPos c = new ChunkPos(packed);
-        return Math.abs(c.x - center.x) <= r && Math.abs(c.z - center.z) <= r;
+    private CameraChunkLoader() {}
+
+    public static void allow(ServerPlayer player) {
+        ALLOWED.add(player.getUUID());
     }
 
-    // Appelé par le receveur du paquet (thread serveur, via context.queue)
-    public static void onClientPos(ServerPlayer player, Vec3 pos) {
-        ServerLevel level = player.serverLevel();
-        State s = STATES.computeIfAbsent(player.getUUID(), id -> new State());
-        s.lastPacketTick = level.getServer().getTickCount();
-
-        ChunkPos center = new ChunkPos(BlockPos.containing(pos));
-        if (center.equals(s.center)) return;
-
-        s.center = center;
-        s.radius = Math.min(level.getServer().getPlayerList().getViewDistance(),
-                player.requestedViewDistance());
-
-        // Le client abandonne ce qui sort de sa nouvelle fenêtre
-        player.connection.send(new ClientboundSetChunkCacheCenterPacket(center.x, center.z));
-        s.sent.removeIf(l -> !inRange(l, center, s.radius));
-        s.pending.removeIf(l -> !inRange(l, center, s.radius));
-
-        // Tout ce qui est dans la fenêtre et pas encore envoyé passe en attente
-        for (int dx = -s.radius; dx <= s.radius; dx++) {
-            for (int dz = -s.radius; dz <= s.radius; dz++) {
-                long l = ChunkPos.asLong(center.x + dx, center.z + dz);
-                if (!s.sent.contains(l)) s.pending.add(l);
-            }
-        }
+    @Nullable
+    public static Vec3 getCameraPosition(ServerPlayer player) {
+        View view = VIEWS.get(player.getUUID());
+        return view != null && view.dimension == player.level().dimension() ? view.position : null;
     }
 
-    // À brancher sur TickEvent.SERVER_POST
+    public static void onClientPos(ServerPlayer player, Vec3 position) {
+        if(!canUse(player) || !Level.isInSpawnableBounds(BlockPos.containing(position))) return;
+
+        View view = VIEWS.computeIfAbsent(player.getUUID(), id -> new View());
+        view.dimension = player.level().dimension();
+        view.position = position;
+        view.lastPacketTick = player.server.getTickCount();
+    }
+
     public static void tick(MinecraftServer server) {
-        if (STATES.isEmpty()) return;
+        if(server.getTickCount() % ENTITY_UPDATE_TICKS == 0) updateEntities(server);
 
-        Iterator<Map.Entry<UUID, State>> it = STATES.entrySet().iterator();
-        while (it.hasNext()) {
-            Map.Entry<UUID, State> entry = it.next();
-            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
-            State s = entry.getValue();
-
-            // Joueur parti, ou plus de nouvelles du client : on arrête proprement
-            if (player == null) { it.remove(); continue; }
-            if (s.center == null) continue;
-            if (server.getTickCount() - s.lastPacketTick > TIMEOUT_TICKS) {
-                it.remove();
-                restorePlayerChunkPosition(player);
+        for(UUID id : List.copyOf(VIEWS.keySet())) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if(player == null) {
+                VIEWS.remove(id);
+                continue;
+            }
+            if(server.getTickCount() - VIEWS.get(id).lastPacketTick > TIMEOUT_TICKS) {
+                stop(player);
                 continue;
             }
 
+            Vec3 position = getCameraPosition(player);
+            if(position == null) continue;
+
             ServerLevel level = player.serverLevel();
+            ChunkPos center = SectionPos.of(position).chunk();
+            int viewDistance = Math.clamp(player.requestedViewDistance(), 2, server.getPlayerList().getViewDistance());
 
-            // Un seul ticket au centre, renouvelé à chaque tick (évite l'expiration)
-            level.getChunkSource().addRegionTicket(TICKET, s.center, s.radius + 1, s.center);
-
-            // Les plus proches du centre d'abord
-            ChunkPos center = s.center;
-            List<Long> ordered = new ArrayList<>(s.pending);
-            ordered.sort(Comparator.comparingInt(l -> {
-                ChunkPos c = new ChunkPos(l);
-                return Math.max(Math.abs(c.x - center.x), Math.abs(c.z - center.z));
-            }));
-
-            int budget = BUDGET_PER_TICK;
-            for (long l : ordered) {
-                if (budget <= 0) break;
-                ChunkPos cp = new ChunkPos(l);
-
-                // Non bloquant : null tant que le chunk n'est pas prêt, il reste alors en attente
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cp.x, cp.z);
-                if (chunk == null) continue;
-
-                player.connection.send(
-                        new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null));
-                s.pending.remove(l);
-                s.sent.add(l);
-                budget--;
-            }
+            level.getChunkSource().addRegionTicket(TICKET, center, viewDistance + 2, center);
         }
     }
 
-    // Fin de cinématique (paquet « fin » du client, timeout, déconnexion)
-    public static void resetPlayerChunkPosition(ServerPlayer player) {
-        if (STATES.remove(player.getUUID()) != null) restorePlayerChunkPosition(player);
-
+    public static void stop(ServerPlayer player) {
+        ALLOWED.remove(player.getUUID());
+        if(VIEWS.remove(player.getUUID()) != null)
+            REFRESH_UNTIL.put(player.getUUID(), player.server.getTickCount() + REFRESH_TICKS);
     }
 
-    private static void restorePlayerChunkPosition(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        ChunkPos home = player.chunkPosition();
-        int r = Math.min(level.getServer().getPlayerList().getViewDistance(),
-                player.requestedViewDistance());
+    public static void forget(ServerPlayer player) {
+        ALLOWED.remove(player.getUUID());
+        VIEWS.remove(player.getUUID());
+        REFRESH_UNTIL.remove(player.getUUID());
+    }
 
-        player.connection.send(new ClientboundSetChunkCacheCenterPacket(home.x, home.z));
+    private static void updateEntities(MinecraftServer server) {
+        REFRESH_UNTIL.values().removeIf(end -> server.getTickCount() > end);
 
-        // Le serveur croit que le client a déjà ces chunks : on les renvoie à la main
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dz = -r; dz <= r; dz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(home.x + dx, home.z + dz);
-                if (chunk != null) {
-                    player.connection.send(
-                            new ClientboundLevelChunkWithLightPacket(chunk, level.getLightEngine(), null, null));
-                }
-            }
+        Set<UUID> ids = new HashSet<>(VIEWS.keySet());
+        ids.addAll(REFRESH_UNTIL.keySet());
+        for(UUID id : ids) {
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
+            if(player != null) player.serverLevel().getChunkSource().move(player);
         }
+    }
+
+    private static boolean canUse(ServerPlayer player) {
+        return ALLOWED.contains(player.getUUID()) ||
+                player.hasPermissions(2) ||
+                player.server.isSingleplayerOwner(player.getGameProfile());
     }
 }

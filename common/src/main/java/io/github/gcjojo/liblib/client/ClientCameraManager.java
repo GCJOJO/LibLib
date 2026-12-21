@@ -10,6 +10,7 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -23,6 +24,8 @@ public class ClientCameraManager {
     @Getter
     @Setter
     private static boolean isFovActive = false;
+
+    @Setter
     @Getter
     private static Vec3 position = new Vec3(0, 0, 0);
     @Getter
@@ -47,6 +50,8 @@ public class ClientCameraManager {
 
     private static int tickCount = 0;
 
+    private static SectionPos lastSentSection = null;
+
     static TweenSequence positionSequence = null;
     static TweenSequence rotationSequence = null;
     static TweenSequence fovSequence = null;
@@ -55,30 +60,37 @@ public class ClientCameraManager {
 
     static final TreeMap<Integer, ActiveEffect> EFFECTS = new TreeMap<>();
 
-    public static void setPosition(Vec3 newPosition) {
-        position = newPosition;
-        // TODO FIX BEFORE USING THIS FEATURE
-        /*if(isActive())
-            NetworkManager.sendToServer(new LibLibNetwork.ClientCameraPosPayload(position));*/
-    }
-
     public static void tick() {
+        if(Minecraft.getInstance().getConnection() == null) {
+            lastSentSection = null;
+            return;
+        }
+
         if(!isActive())
+        {
+            if(lastSentSection != null)
+                NetworkManager.sendToServer(new LibLibNetwork.ClientClearCustomCameraPayload());
+            lastSentSection = null;
+            return;
+        }
+
+        SectionPos section = SectionPos.of(position);
+        tickCount++;
+        if(section.equals(lastSentSection) && tickCount < 20)
             return;
 
-        tickCount++;
-        if(tickCount >= 10)
-        {
-            tickCount = 0;
-            NetworkManager.sendToServer(new LibLibNetwork.ClientCameraPosPayload(position));
-        }
+        if(!NetworkManager.canServerReceive(LibLibNetwork.ClientCameraPosPayload.TYPE))
+            return;
+
+        tickCount = 0;
+        lastSentSection = section;
+        NetworkManager.sendToServer(new LibLibNetwork.ClientCameraPosPayload(position));
     }
 
     public static void clearCustomCamera()
     {
         ClientCameraManager.setActive(false);
         ClientCameraManager.setFovActive(false);
-        NetworkManager.sendToServer(new LibLibNetwork.ClientClearCustomCameraPayload());
         Minecraft.getInstance().levelRenderer.needsUpdate();
     }
 

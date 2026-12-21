@@ -49,7 +49,7 @@ public class LibLibNetwork {
                 ServerPlayer player = (ServerPlayer) context.getPlayer();
                 if(player == null) return;
 
-                CameraChunkLoader.resetPlayerChunkPosition(player);
+                CameraChunkLoader.stop(player);
             });
         });
 

@@ -8,9 +8,12 @@
     "client.GameRendererMixin",
     "client.GuiMixin",
     "client.KeyboardInputMixin",
-    "client.MouseHandlerMixin"
+    "client.MouseHandlerMixin",
+    "client.SkyMixin"
   ],
   "mixins": [
+    "server.ChunkMapMixin",
+    "server.TrackedEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
