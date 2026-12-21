@@ -2,8 +2,10 @@ package io.github.gcjojo.liblib;
 
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
+import dev.architectury.platform.Platform;
 import dev.architectury.registry.client.keymappings.KeyMappingRegistry;
 import io.github.gcjojo.liblib.client.FadeManager;
+import io.github.gcjojo.liblib.client.compat.DistantHorizonsCompat;
 import io.github.gcjojo.liblib.client.entities.LibLibRenderers;
 import io.github.gcjojo.liblib.client.gui.TestGui;
 import io.github.gcjojo.liblib.client.gui.elements.GuiElement;
@@ -49,6 +51,8 @@ public class LibLibClient {
         ClientTickEvent.CLIENT_POST.register(minecraft -> {
             // TODO FIX BEFORE USING THIS FEATURE
             // ClientCameraManager.tick();
+
+            if (Platform.isModLoaded("distanthorizons")) DistantHorizonsCompat.tick(minecraft);
 
             while (TEST_SCREEN_KEY.consumeClick()) {
                 minecraft.setScreen(new TestGui(Component.literal("Test GUI")));

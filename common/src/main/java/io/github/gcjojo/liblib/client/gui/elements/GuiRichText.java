@@ -160,7 +160,9 @@ public class GuiRichText extends GuiText {
                 poseStack.rotateAround(Axis.ZP.rotationDegrees(transform.rotationDegrees()), 0, 0, 0);
 
             String sc = String.valueOf(c.character());
-            graphics.drawString(font, Component.literal(sc).withStyle(style), 0, 0, transform.color().getColorInt());
+            Color sectionColor = new Color(transform.color());
+            sectionColor.alpha = (int) (sectionColor.alpha * (color.alpha / 255f));
+            graphics.drawString(font, Component.literal(sc).withStyle(style), 0, 0,sectionColor.getColorInt());
 
             poseStack.popPose();
             cursorX += font.width(FormattedCharSequence.forward(sc, style));

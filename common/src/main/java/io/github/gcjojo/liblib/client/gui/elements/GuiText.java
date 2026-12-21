@@ -26,7 +26,7 @@ public class GuiText extends GuiElement {
         this.text = text;
         this.horizontalAlignment = TextHorizontalAlignment.Left;
         this.verticalAlignment = TextVerticalAlignment.Top;
-        this.color = Color.WHITE;
+        this.color = new Color(Color.WHITE);
 
         this.setWidth(font.width(text));
         this.setHeight(font.lineHeight);

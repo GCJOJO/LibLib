@@ -17,6 +17,13 @@ public class Color {
     public int blue;
     public int alpha;
 
+    public Color(Color other) {
+        this.red = other.red;
+        this.blue = other.blue;
+        this.green = other.green;
+        this.alpha = other.alpha;
+    }
+
     public Color(int r, int g, int b, int a) {
         this.red = MathUtils.clamp(r, 0, 255);
         this.green = MathUtils.clamp(g, 0, 255);

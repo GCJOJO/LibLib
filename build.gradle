@@ -27,6 +27,15 @@ subprojects {
 
     repositories {
         mavenCentral()
+
+        repositories {
+            exclusiveContent {
+                forRepository { maven { url = "https://api.modrinth.com/maven" } }
+                filter { includeGroup "maven.modrinth" }
+            }
+        }
+
+
         // Add repositories to retrieve artifacts from in here.
         // You should only use this when depending on other mods because
         // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -37,6 +46,8 @@ subprojects {
     dependencies {
         minecraft "net.minecraft:minecraft:$rootProject.minecraft_version"
         mappings loom.officialMojangMappings()
+
+        compileOnly "maven.modrinth:distanthorizonsapi:$rootProject.dh_api_version"
     }
 
     java {

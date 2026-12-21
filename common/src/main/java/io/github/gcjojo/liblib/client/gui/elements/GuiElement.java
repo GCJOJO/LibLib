@@ -29,7 +29,8 @@ public abstract class GuiElement {
     protected float angle = 0.0f;
     protected Vec2 size = Vec2.ZERO;
     protected Vec2 scale = Vec2.ONE;
-    protected Color color = Color.WHITE;
+    @Getter
+    protected Color color = new Color(Color.WHITE);
     protected Vec2 rotationPivot = new Vec2(0.5f, 0.5f);
     protected boolean isVisible = true;
 
@@ -149,6 +150,7 @@ public abstract class GuiElement {
     public abstract void tick();
 
     public void setAlpha(int newAlpha) {
+        this.color = new Color(color.red, color.green, color.blue, newAlpha);
         color.alpha = MathUtils.clamp(newAlpha, 0, 255);
     }
 

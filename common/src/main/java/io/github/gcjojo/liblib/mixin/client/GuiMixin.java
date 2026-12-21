@@ -2,6 +2,7 @@ package io.github.gcjojo.liblib.mixin.client;
 
 import io.github.gcjojo.liblib.LibLib;
 import io.github.gcjojo.liblib.client.FadeManager;
+import io.github.gcjojo.liblib.client.TextRenderer;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,6 +20,7 @@ public abstract class GuiMixin {
         if(LibLib.isHideHud())
         {
             FadeManager.renderFade(guiGraphics);
+            TextRenderer.renderTexts(guiGraphics, deltaTracker.getGameTimeDeltaTicks());
             ci.cancel();
         }
     }
@@ -27,5 +29,6 @@ public abstract class GuiMixin {
     public void liblib$renderTail(GuiGraphics guiGraphics, DeltaTracker deltaTracker, CallbackInfo ci)
     {
         FadeManager.renderFade(guiGraphics);
+        TextRenderer.renderTexts(guiGraphics, deltaTracker.getGameTimeDeltaTicks());
     }
 }

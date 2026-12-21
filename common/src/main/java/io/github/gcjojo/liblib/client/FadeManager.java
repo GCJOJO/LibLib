@@ -19,7 +19,6 @@ public class FadeManager {
     private static final TreeMap<Integer, FadeState> fadeStates = new TreeMap<Integer, FadeState>();
 
     private static class FadeState {
-        private final int layer;
         @Getter
         private final Color startColor;
         @Getter
@@ -30,9 +29,8 @@ public class FadeManager {
 
         TweenSequence fadeSequence;
 
-        public FadeState(int newLayer, Color newStartColor, Color newEndColor, Easing easing, float easeTime)
+        public FadeState(Color newStartColor, Color newEndColor, Easing easing, float easeTime)
         {
-            layer = newLayer;
             currentColor = startColor = newStartColor;
             endColor = newEndColor;
 
@@ -55,7 +53,7 @@ public class FadeManager {
 
     public static void fade(int layer, Color startColor, Color endColor, Easing easing, float easeTime)
     {
-        Minecraft.getInstance().execute(() -> fadeStates.put(layer, new FadeState(layer, startColor, endColor, easing, easeTime)));
+        Minecraft.getInstance().execute(() -> fadeStates.put(layer, new FadeState(startColor, endColor, easing, easeTime)));
     }
 
     public static void renderFade(GuiGraphics graphics)
