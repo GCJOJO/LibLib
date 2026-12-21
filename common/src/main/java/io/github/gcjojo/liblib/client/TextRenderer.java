@@ -11,11 +11,14 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.phys.Vec2;
 
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 public class TextRenderer {
     private static TreeMap<Integer, TextState> textStates = new TreeMap<>();
+    private static final Set<GuiText> frameTexts = new LinkedHashSet<>();
 
     public static class TextState {
         private final GuiText text;
@@ -50,9 +53,8 @@ public class TextRenderer {
             sequence.play();
         }
 
-        public void render(GuiGraphics graphics, float partialTick) {
-            MouseHandler mouse = Minecraft.getInstance().mouseHandler;
-            text.draw(graphics, mouse.xpos(), mouse.ypos(), partialTick, Vec2.ZERO);
+        public void render(GuiGraphics graphics, double mouseX, double mouseY, float partialTick) {
+            text.draw(graphics, mouseX, mouseY, partialTick, Vec2.ZERO);
         }
 
         public void stop()
@@ -66,18 +68,30 @@ public class TextRenderer {
         Minecraft.getInstance().execute(() -> textStates.put(layer, new TextState(text, inTime, holdTime, outTime)));
     }
 
+    public static void drawThisFrame(GuiText text) {
+        frameTexts.add(text);
+    }
+
     public static void renderTexts(GuiGraphics graphics, float partialTick) {
-        if(textStates.isEmpty()) return;
+        if(textStates.isEmpty() && frameTexts.isEmpty()) return;
 
         graphics.flush();
 
         RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
 
+        MouseHandler mouse = Minecraft.getInstance().mouseHandler;
+        double mouseX = mouse.xpos();
+        double mouseY = mouse.ypos();
+
         for (Map.Entry<Integer, TextState> entry : textStates.entrySet()) {
             TextState state = entry.getValue();
-            state.render(graphics, partialTick);
+            state.render(graphics, mouseX, mouseY, partialTick);
         }
+
+        for(GuiText text : frameTexts)
+            text.draw(graphics, mouseX, mouseY, partialTick, Vec2.ZERO);
+        frameTexts.clear();
 
         graphics.flush();
 

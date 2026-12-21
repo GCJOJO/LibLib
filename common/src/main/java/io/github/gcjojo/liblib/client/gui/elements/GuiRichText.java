@@ -62,12 +62,12 @@ public class GuiRichText extends GuiText {
             lineWidth += font.width(FormattedCharSequence.forward(String.valueOf(c.character()), style));
         }
 
-        return maxWidth;
+        return Math.max(maxWidth, lineWidth);
     }
 
     public float computeTextHeight() {
-        float height = 0.0f;
         final float lineHeight = font.lineHeight;
+        float height = lineHeight;
         for (StyledChar c : styledCharacters) {
             if (c.character() != '\n') continue;
             height += lineHeight;
