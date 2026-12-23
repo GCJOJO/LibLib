@@ -131,6 +131,7 @@ public class TestGui extends GuiScreen {
         richText.setTextWidth(100);
         richText.setDrawnCharacters(50);
         char c = richText.getLastDrawCharacter();
+        richText.appendLine(Component.literal("[font_size value=27][rainbow]Énorme[/rainbow][/font_size]"));
         addElement(richText);
 
         textEdit = new GuiTextEdit(this, Minecraft.getInstance().font, 160, 20, editBoxText, this::setEditBoxText);
@@ -140,6 +141,8 @@ public class TestGui extends GuiScreen {
         multilineTextEdit = new GuiMultilineTextEdit(this, Minecraft.getInstance().font, 160, 200, multilineEditBoxText, this::setMultilineEditBoxText);
         multilineTextEdit.setPosition(new Vec2(this.width * 0.5f, this.height * 0.65f));
         addElement(multilineTextEdit);
+
+
     }
 
     @Override

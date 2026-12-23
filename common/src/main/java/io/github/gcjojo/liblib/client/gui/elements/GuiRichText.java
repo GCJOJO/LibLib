@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import io.github.gcjojo.liblib.bbcode.*;
 import io.github.gcjojo.liblib.math.Color;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,11 +20,18 @@ import java.util.List;
 // Ok là j'avoue j'ai demandé de l'aide à ClaudeSlop
 @Getter
 public class GuiRichText extends GuiText {
+    private static final float BASELINE = 7.0f;
+
     private float tick = 0.0f;
     private List<StyledChar> styledCharacters = new ArrayList<>();
+    @Getter(AccessLevel.NONE)
+    private List<Line> lines = new ArrayList<>();
     @Getter
     @Setter
     private float textWidth = 0.0f;
+
+    // [start, end)
+    private record Line(int start, int end, float width, float maxScale) { }
 
     public GuiRichText(Screen screen, Component text) {
         super(screen, text);
@@ -44,38 +52,79 @@ public class GuiRichText extends GuiText {
         resize();
     }
 
-    public float computeTextWidth() {
-        float maxWidth = 0.0f;
-        float lineWidth = 0.0f;
-        for (StyledChar c : styledCharacters) {
-            if (c.character() == '\n') {
-                maxWidth = Math.max(maxWidth, lineWidth);
-                lineWidth = 0.0f;
-                continue;
+    public void appendLine(Component newLine) {
+        if(text.getString().isEmpty())
+        {
+            setText(newLine);
+            return;
+        }
+        setText(text.copy().append("\n").append(newLine));
+    }
+
+    private static Style toStyle(TextStyle style) {
+        return Style.EMPTY
+                .withBold(style.bold())
+                .withItalic(style.italic())
+                .withUnderlined(style.underline())
+                .withStrikethrough(style.strikethrough())
+                .withObfuscated(style.obfuscated());
+    }
+
+    private static float charWidth(StyledChar c) {
+        return font.width(FormattedCharSequence.forward(String.valueOf(c.character()), toStyle(c.style()))) * c.style().scale();
+    }
+
+    private float wordWidth(int start) {
+        float width = 0.0f;
+        for(int i = start; i < styledCharacters.size(); i++) {
+            StyledChar c = styledCharacters.get(i);
+            if(c.character() == ' ' || c.character() == '\n') break;
+            width += charWidth(c);
+        }
+        return width;
+    }
+
+    private List<Line> computeLines() {
+        List<Line> result = new ArrayList<>();
+        int start = 0;
+        float width = 0.0f;
+        float maxScale = 0.0f;
+
+        for(int i = 0; i < styledCharacters.size(); i++) {
+            StyledChar c = styledCharacters.get(i);
+            float charWidth = c.character() == '\n' ? 0.0f : charWidth(c);
+
+            boolean wrap = textWidth > 0.0f && c.character() == ' ' && i > start && width + charWidth + wordWidth( i + 1) > textWidth;
+
+            if(c.character() == '\n' || wrap) {
+                result.add(new Line(start, i, width, maxScale > 0.0f ? maxScale : 1.0f));
+                start = i + 1;
+                width = 0.0f;
+                maxScale = 0.0f;
             }
 
-            Style style = Style.EMPTY
-                    .withBold(c.style().bold())
-                    .withItalic(c.style().italic())
-                    .withUnderlined(c.style().underline())
-                    .withStrikethrough(c.style().strikethrough());
-            lineWidth += font.width(FormattedCharSequence.forward(String.valueOf(c.character()), style));
+            width += charWidth;
+            maxScale = Math.max(maxScale, c.style().scale());
         }
 
-        return Math.max(maxWidth, lineWidth);
+        result.add(new Line(start, styledCharacters.size(), width, maxScale > 0.0f ? maxScale : 1.0f));
+        return result;
+    }
+
+    public float computeTextWidth() {
+        float maxWidth = 0.0f;
+        for(Line line : lines) maxWidth = Math.max(maxWidth, line.width());
+        return maxWidth;
     }
 
     public float computeTextHeight() {
-        final float lineHeight = font.lineHeight;
-        float height = lineHeight;
-        for (StyledChar c : styledCharacters) {
-            if (c.character() != '\n') continue;
-            height += lineHeight;
-        }
-        return height;
+        float maxHeight = 0.0f;
+        for(Line line : lines) maxHeight = Math.max(maxHeight, line.maxScale());
+        return maxHeight;
     }
 
     public void resize() {
+        lines = computeLines();
         setSize(new Vec2(computeTextWidth(), computeTextHeight()));
     }
 
@@ -88,91 +137,58 @@ public class GuiRichText extends GuiText {
     public char getLastDrawCharacter() {
         if (drawnCharacters > -1 && drawnCharacters < styledCharacters.size())
             return styledCharacters.get(drawnCharacters).character();
-        return styledCharacters.get(styledCharacters.size() - 1).character();
+        return styledCharacters.getLast().character();
     }
 
     @Override
     protected void drawContents(GuiGraphics graphics, double mouseX, double mouseY, float partialTick) {
         tick += partialTick;
         final float time = tick * 0.05f;
-        final float lineHeight = font.lineHeight;
-        float cursorX = 0;
-        float cursorY = 0;
         final PoseStack poseStack = graphics.pose();
 
-        for (int i = 0; i < styledCharacters.size(); i++) {
-            if (drawnCharacters > -1 && i > drawnCharacters)
-                break;
+        final float horizontalMultiplier = switch (horizontalAlignment) {
+            case Center -> 0.5f;
+            case Right -> 1.0f;
+            default -> 0.0f;
+        };
+        final float verticalMultiplier = switch (verticalAlignment) {
+            case Center -> 0.5f;
+            case Bottom -> 1.0f;
+            default -> 0.0f;
+        };
 
-            StyledChar c = styledCharacters.get(i);
-            if (c.character() == '\n') {
-                cursorX = 0;
-                cursorY += lineHeight;
-                continue;
+        float cursorY = -getHeight() * verticalMultiplier;
+
+        for(Line line : lines) {
+            // -line.width() -> alignment per line / -getWidth() -> alignment as a block
+            float cursorX = -line.width() * horizontalMultiplier;
+
+            for(int i = line.start(); i < line.end(); i++) {
+                if(drawnCharacters > -1 && i > drawnCharacters) return;
+
+                StyledChar c = styledCharacters.get(i);
+                float fontScale = c.style().scale();
+                float baselineOffset = BASELINE * (line.maxScale() - fontScale);
+
+                TextEffect.CharTransform transform = TextEffects.combine(c.effects(), i, time,
+                        c.style().color() != null ? c.style().color() : Color.WHITE);
+
+                poseStack.pushPose();
+                poseStack.translate(cursorX + transform.offsetX(), cursorY + baselineOffset + transform.offsetY(), 0.0f);
+                float scale = transform.scale() * fontScale;
+                poseStack.scale(scale, scale, 1.0f);
+                if(transform.rotationDegrees() != 0)
+                    poseStack.rotateAround(Axis.ZP.rotationDegrees(transform.rotationDegrees()), 0, 0, 0);
+
+                Color sectionColor = new Color(transform.color());
+                sectionColor.alpha = (int)(sectionColor.alpha * (color.alpha / 255f));
+                graphics.drawString(font, Component.literal(String.valueOf(c.character())).withStyle(toStyle(c.style())),
+                        0, 0, sectionColor.getColorInt());
+
+                poseStack.popPose();
+                cursorX += charWidth(c);
             }
-
-            if (textWidth > 0.0f && c.character() == ' ') {
-                float wordWidth = 0.0f;
-                for (int j = i + 1; j < styledCharacters.size(); j++) {
-                    char next = styledCharacters.get(j).character();
-                    if (next == ' ' || next == '\n') break;
-                    wordWidth += font.width(String.valueOf(styledCharacters.get(j).character()));
-                }
-
-                if (cursorX + wordWidth >= textWidth) {
-                    cursorX = 0;
-                    cursorY += lineHeight;
-                    continue;
-                }
-            }
-
-
-            TextEffect.CharTransform transform = TextEffects.combine(c.effects(), i, time, c.style().color() != null ? c.style().color() : Color.WHITE);
-
-            Style style = Style.EMPTY
-                    .withBold(c.style().bold())
-                    .withItalic(c.style().italic())
-                    .withUnderlined(c.style().underline())
-                    .withStrikethrough(c.style().strikethrough());
-
-            poseStack.pushPose();
-
-            float horizontalAlignmentMultiplier;
-
-            switch (horizontalAlignment) {
-                case Center -> horizontalAlignmentMultiplier = 0.5f;
-                case Right -> horizontalAlignmentMultiplier = 1.0f;
-                default -> horizontalAlignmentMultiplier = 0.0f;
-            }
-
-            float verticalAlignmentMultiplier = 0.0f;
-            switch (verticalAlignment) {
-                case Center -> verticalAlignmentMultiplier = 0.5f;
-                case Bottom -> verticalAlignmentMultiplier = 1.0f;
-                default -> verticalAlignmentMultiplier = 0.0f;
-            }
-            // TODO Maybe do this per line
-            poseStack.translate(-getWidth() * horizontalAlignmentMultiplier, -getHeight() * verticalAlignmentMultiplier, 0.0f);
-
-            poseStack.translate(cursorX + transform.offsetX(), cursorY + transform.offsetY(), 0.0f);
-            poseStack.scale(transform.scale(), transform.scale(), 1.0f);
-            if (transform.rotationDegrees() != 0)
-                poseStack.rotateAround(Axis.ZP.rotationDegrees(transform.rotationDegrees()), 0, 0, 0);
-
-            String sc = String.valueOf(c.character());
-            Color sectionColor = new Color(transform.color());
-            sectionColor.alpha = (int) (sectionColor.alpha * (color.alpha / 255f));
-            graphics.drawString(font, Component.literal(sc).withStyle(style), 0, 0,sectionColor.getColorInt());
-
-            poseStack.popPose();
-            cursorX += font.width(FormattedCharSequence.forward(sc, style));
+            cursorY += font.lineHeight * line.maxScale();
         }
     }
-
-    @Override
-    public void tick() {
-
-    }
-
-
 }

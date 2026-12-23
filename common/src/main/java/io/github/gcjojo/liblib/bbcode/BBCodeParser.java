@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 // Ok là j'avoue j'ai demandé de l'aide à ClaudeSlop
 public class BBCodeParser {
     private static final Pattern TOKEN_PATTERN = Pattern.compile("\\[(/?)(\\w+)((?:\\s+\\w+=[^\\s\\]]+)*)]|([^\\[]+)");
-    private static final Set<String> STYLE_TAGS = Set.of("b", "i", "u", "s", "color");
+    private static final Set<String> STYLE_TAGS = Set.of("b", "i", "u", "s", "o", "color", "font_size");
 
     public static List<BBNode> parse(String input) {
         Deque<List<BBNode>> childrenStack = new ArrayDeque<>();
@@ -90,6 +90,11 @@ public class BBCodeParser {
             case "i" -> base.withItalic(true);
             case "u" -> base.withUnderline(true);
             case "s" -> base.withStrikethrough(true);
+            case "o" -> base.withObfuscation(true);
+            case "font_size" -> {
+                float size = getFloat(params, "value", 9.0f);
+                yield size > 0 ? base.withScale(size / 9.0f) : base;
+            }
             case "color" -> {
                 String raw = params.isEmpty() ? null : params.values().iterator().next();
                 if (raw == null) yield base;
