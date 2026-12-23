@@ -119,7 +119,7 @@ public class GuiScrollbarContainer extends GuiBoxContainer {
 
         if(draggingContents && button == 0) {
             double delta = direction == BoxDirection.Horizontal ? deltaX : deltaY;
-            scrollbar.setValue(getSliderValue() - (float) delta / getScrollRange());
+            scrollbar.setValue(getSliderValue() + (float) delta / getScrollRange());
             return true;
         }
 
