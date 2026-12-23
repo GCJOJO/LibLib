@@ -19,6 +19,7 @@ import io.github.gcjojo.liblib.utils.PlayerDataManager;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.resources.ResourceLocation;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
 import org.slf4j.Logger;
@@ -49,6 +50,11 @@ public final class LibLib {
     private static BlablaLibAPI BLABLALIB_API = new BlablaLibAPI.EmptyBlablaLibAPI();
     private static QuestsLibAPI QUESTSLIB_API = new QuestsLibAPI.EmptyQuestsLibAPI();
     private static CutsceneLibAPI CUTSCENELIB_API = new CutsceneLibAPI.EmptyCutsceneLibAPI();
+
+    // Stolen from NeoForge
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
 
     public static void init() {
         LibLibEventManager.registerEvents();
