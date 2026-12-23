@@ -17,6 +17,7 @@ public class GuiScreen extends Screen {
     List<GuiElement> elements = new ArrayList<>();
     boolean renderBackground = true;
     int currentTick = 0;
+    private GuiElement pressedElement = null;
 
     public void shouldRenderBackground(boolean shouldRenderBackground) { renderBackground = shouldRenderBackground; }
 
@@ -33,6 +34,7 @@ public class GuiScreen extends Screen {
     }
 
     public void clearElements() {
+        pressedElement = null;
         this.elements.clear();
     }
 
@@ -67,7 +69,10 @@ public class GuiScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (int i = elements.size() - 1; i >= 0; i--) {
             GuiElement element = elements.get(i);
-            if (element.mouseClicked(mouseX, mouseY, button)) return true;
+            if (element.mouseClicked(mouseX, mouseY, button)) {
+                pressedElement = element;
+                return true;
+            }
         }
 
         return super.mouseClicked(mouseX, mouseY, button);
@@ -75,6 +80,10 @@ public class GuiScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        GuiElement pressed = pressedElement;
+        pressedElement = null;
+        if(pressed != null && pressed.mouseReleased(mouseX, mouseY, button)) return true;
+
         for (int i = elements.size() - 1; i >= 0; i--) {
             GuiElement element = elements.get(i);
             if (element.mouseReleased(mouseX, mouseY, button)) return true;
@@ -85,6 +94,7 @@ public class GuiScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if(pressedElement != null && pressedElement.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)) return true;
         for (int i = elements.size() - 1; i >= 0; i--) {
             GuiElement element = elements.get(i);
             if (element.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)) return true;

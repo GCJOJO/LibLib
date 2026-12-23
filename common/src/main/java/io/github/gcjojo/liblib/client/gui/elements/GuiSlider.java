@@ -11,8 +11,19 @@ import net.minecraft.world.phys.Vec2;
 @Getter
 @Setter
 public class GuiSlider extends GuiElement {
+    public enum SliderDirection {
+        Horizontal,
+        Vertical
+    }
+
+    public interface SliderValueUpdated {
+        void onSliderValueUpdated(float currentValue);
+    }
+
     protected int thickness;
     protected int length;
+    protected int buttonLength;
+    protected float grabOffset = 0.0f;
     protected float startValue;
     protected float endValue;
     protected float step;
@@ -49,6 +60,7 @@ public class GuiSlider extends GuiElement {
         this.direction = direction;
 
         this.currentValue = startValue;
+        buttonLength = thickness;
         refresh();
     }
 
@@ -57,9 +69,6 @@ public class GuiSlider extends GuiElement {
             this.endValue += this.step;
 
         this.currentValue = MathUtils.clamp(this.currentValue, this.startValue, this.endValue);
-
-        int buttonLength = (int) ((step / Math.abs(endValue - startValue)) * length);
-        if (buttonLength < 10) buttonLength = 10;
 
         switch (direction) {
             case Vertical ->
@@ -75,6 +84,8 @@ public class GuiSlider extends GuiElement {
             sliderBackground.setRotationPivot(new Vec2(0.5f, 0.5f));
             sliderBackground.setDrawOffset(new Vec2(thickness, 0));
         }
+
+        updateButtonPosition();
     }
 
     public float getContentsWidth() {
@@ -87,6 +98,33 @@ public class GuiSlider extends GuiElement {
         if (direction == SliderDirection.Vertical)
             return this.length;
         return this.thickness;
+    }
+
+    protected void updateButtonPosition() {
+        float offset = getButtonOffset();
+        sliderButton.setPosition(direction == SliderDirection.Vertical ? new Vec2(0, offset) : new Vec2(offset, 0));
+    }
+
+    public void setValue(float newValue) {
+        currentValue = Math.clamp(newValue, startValue, endValue);
+        updateButtonPosition();
+        if(sliderValueUpdated != null)
+            sliderValueUpdated.onSliderValueUpdated(currentValue);
+    }
+
+    private float getButtonOffset() {
+        return (currentValue - startValue) / Math.abs(endValue - startValue) * length;
+    }
+
+    private float mouseAlongBar(double mouseX, double mouseY) {
+        return (float) (direction == SliderDirection.Vertical
+                ? mouseY - position.y - drawOffset.y
+                : mouseX - position.x - drawOffset.x);
+    }
+
+    private void moveButtonTo(float mouseAlong) {
+        if(length <= 0) return;
+        setValue(startValue + (mouseAlong - grabOffset) / length * Math.abs(endValue - startValue));
     }
 
     @Override
@@ -107,78 +145,52 @@ public class GuiSlider extends GuiElement {
 
     @Override
     public void tick() {
-        float newButtonPosition = (currentValue - startValue) / Math.abs(endValue - startValue) * length;
-        sliderBackground.setPosition(new Vec2(this.position.x, this.position.y));
-        switch (direction) {
-            case Horizontal -> {
-                sliderButton.setPosition(new Vec2(this.position.x + newButtonPosition, this.position.y));
-            }
-            case Vertical -> {
-                sliderButton.setPosition(new Vec2(this.position.x, this.position.y + newButtonPosition));
-            }
-        }
-    }
-
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        float deltaPercentage = (float) (-delta * step);
-
-        currentValue += deltaPercentage;
-        currentValue = MathUtils.clamp(currentValue, startValue, endValue);
-        if (this.sliderValueUpdated != null)
-            this.sliderValueUpdated.onSliderValueUpdated(currentValue);
-        return true;
+        updateButtonPosition();
     }
 
     @Override
     public boolean isMouseOver(double mouseX, double mouseY) {
-        return sliderButton.isMouseOver(mouseX - this.position.x, mouseY - this.position.y) ||
-                sliderBackground.isMouseOver(mouseX - this.position.x, mouseY - this.position.y);
+        double localX = mouseX - position.x - drawOffset.x;
+        double localY = mouseY - position.y - drawOffset.y;
+        int barWidth = direction == SliderDirection.Horizontal ? length + buttonLength : thickness;
+        int barHeight = direction == SliderDirection.Vertical ? length + buttonLength : thickness;
+        return localX >= 0 && localX < barWidth && localY >= 0 && localY < barHeight;
     }
 
     @Override
     protected boolean mouseClickedContent(double mouseX, double mouseY, int button) {
-        // Clicking on button
-        if (sliderButton.isMouseOver(mouseX - this.position.x, mouseY - this.position.y)) {
-            this.scrolling = button == 0;
-            return true;
-        }
-        // Clicking on background
-        this.clickBackground(mouseX - this.position.x, mouseY - this.position.y, button);
-        return true;
-    }
+        if(button != 0) return false;
 
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0)
-            this.scrolling = false;
+        float along = mouseAlongBar(mouseX, mouseY);
+        float buttonOffset = getButtonOffset();
+        if(along >= buttonOffset && along <= buttonOffset + buttonLength)
+            grabOffset = along - buttonOffset;
+        else {
+            grabOffset = buttonLength * 0.5f;
+            moveButtonTo(along);
+        }
+        scrolling = true;
         return true;
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (this.scrolling) {
-            float mouseSpeed = (endValue - startValue) / length;
-            double moved = direction == SliderDirection.Vertical ? deltaY * mouseSpeed : deltaX * mouseSpeed;
-            currentValue += (float) moved;
-            currentValue = MathUtils.clamp(currentValue, startValue, endValue);
-            if (this.sliderValueUpdated != null)
-                this.sliderValueUpdated.onSliderValueUpdated(currentValue);
-        }
+        if(!scrolling || button != 0) return false;
+        moveButtonTo(mouseAlongBar(mouseX, mouseY));
         return true;
     }
 
-    // Convert to a value
-    protected void clickBackground(double mouseX, double mouseY, int button) {
-
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if(!scrolling || button != 0) return false;
+        scrolling = false;
+        return true;
     }
 
-    public enum SliderDirection {
-        Horizontal,
-        Vertical
-    }
 
-    public interface SliderValueUpdated {
-        public void onSliderValueUpdated(float currentValue);
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        setValue(currentValue - (float) delta * step);
+        return true;
     }
 }

@@ -6,12 +6,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.Vec2;
 
-// TODO Fix not scrolling when dragging mouse or clicking on the scrollbar
 @Getter
 @Setter
 public class GuiScrollbarContainer extends GuiBoxContainer {
     private static final int SCROLLBAR_WIDTH = 6;
     protected GuiSlider scrollbar;
+    protected boolean draggingContents = false;
 
     public GuiScrollbarContainer(Screen screen, int containerWidth, int containerHeight, BoxDirection direction) {
         super(screen, containerWidth, containerHeight, direction);
@@ -28,8 +28,7 @@ public class GuiScrollbarContainer extends GuiBoxContainer {
     }
 
     public void setSliderValue(float newValue) {
-        this.scrollbar.currentValue = newValue;
-        onSliderValueChanged(newValue);
+        this.scrollbar.setValue(newValue);
     }
 
     public float getContentsSize() {
@@ -46,12 +45,16 @@ public class GuiScrollbarContainer extends GuiBoxContainer {
         //scrollbar.setStep((float) 1 / getContentsSize());
 
         float length = direction == BoxDirection.Vertical ? this.getHeight() : this.getWidth();
-        scrollbar.setLength((int) length);
+
+        float visibleRatio = Math.min(1.0f, getContainerSize() / getContentsSize());
+        scrollbar.setButtonLength(Math.max(SCROLLBAR_WIDTH, (int) (length * visibleRatio)));
+
+        scrollbar.setLength((int) length - scrollbar.getButtonLength());
         scrollbar.refresh();
 
         switch (direction) {
             case Horizontal -> scrollbar.setPosition(new Vec2(0, this.getHeight()));
-            case Vertical -> scrollbar.setPosition(new Vec2(this.getWidth() * 0.5f, 0));
+            case Vertical -> scrollbar.setPosition(new Vec2(this.getWidth(), 0));
         }
     }
 
@@ -63,11 +66,15 @@ public class GuiScrollbarContainer extends GuiBoxContainer {
         scrollbar.draw(graphics, mouseX - this.position.x, mouseY - this.position.y, partialTick, this.position);
     }
 
-    public void onSliderValueChanged(float newValue) {
-        if (children.isEmpty() && !doesChildrenOverflow()) return;
+    private float getScrollRange() {
+        return getContentsSize() - getContainerSize() * 0.9f;
+    }
 
-        float newOffset = (-newValue) * (getContentsSize() - getContainerSize() * 0.9f);
-        this.setChildrenOffset(newOffset);
+    public void onSliderValueChanged(float newValue) {
+        if(children.isEmpty() || !doesChildrenOverflow()) return;
+
+        this.setChildrenOffset(-newValue * getScrollRange());
+        recalculateChildrenPosition();
     }
 
     @Override
@@ -76,31 +83,58 @@ public class GuiScrollbarContainer extends GuiBoxContainer {
         scrollbar.tick();
     }
 
-    @Override
-    public boolean isMouseOver(double mouseX, double mouseY) {
-        return super.isMouseOver(mouseX, mouseY) || scrollbar.isMouseOver(mouseX, mouseY);
+    private double toLocalX(double mouseX) {
+        return mouseX - position.x - drawOffset.x;
     }
 
+    private double toLocalY(double mouseY) {
+        return mouseY - position.y - drawOffset.y;
+    }
+
+    @Override
+    public boolean isMouseOver(double mouseX, double mouseY) {
+        return super.isMouseOver(mouseX, mouseY) ||
+                doesChildrenOverflow() && scrollbar.isMouseOver(toLocalX(mouseX), toLocalY(mouseY));
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isMouseOver(mouseX, mouseY)) {
-            if (scrollbar.isMouseOver(mouseX, mouseY))
-                return scrollbar.mouseClickedContent(mouseX, mouseY, button);
-            return mouseClickedContent(mouseX, mouseY, button);
+        boolean overflow = doesChildrenOverflow();
+        if(overflow && scrollbar.mouseClicked(toLocalX(mouseX), toLocalY(mouseY), button)) return true;
+
+        if(!super.isMouseOver(mouseX, mouseY)) return false;
+        if(mouseClickedContent(mouseX, mouseY, button)) return true;
+
+        if(overflow && button == 0)
+        {
+            draggingContents = true;
+            return true;
         }
         return false;
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (doesChildrenOverflow())
-            return scrollbar.mouseScrolled(mouseX, mouseY, delta);
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
+        if(scrollbar.mouseDragged(toLocalX(mouseX), toLocalY(mouseY), button, deltaX, deltaY)) return true;
+
+        if(draggingContents && button == 0) {
+            double delta = direction == BoxDirection.Horizontal ? deltaX : deltaY;
+            scrollbar.setValue(getSliderValue() - (float) delta / getScrollRange());
+            return true;
+        }
+
         return false;
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (doesChildrenOverflow())
-            return scrollbar.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
-        return false;
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if(scrollbar.mouseReleased(toLocalX(mouseX), toLocalY(mouseY), button)) return true;
+
+        if(draggingContents && button == 0) {
+            draggingContents = false;
+            return true;
+        }
+
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 }

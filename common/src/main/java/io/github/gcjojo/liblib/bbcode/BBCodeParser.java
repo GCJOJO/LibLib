@@ -1,5 +1,6 @@
 package io.github.gcjojo.liblib.bbcode;
 
+import io.github.gcjojo.liblib.client.gui.elements.GuiText;
 import io.github.gcjojo.liblib.math.Color;
 
 import java.util.*;
@@ -9,7 +10,7 @@ import java.util.regex.Pattern;
 // Ok là j'avoue j'ai demandé de l'aide à ClaudeSlop
 public class BBCodeParser {
     private static final Pattern TOKEN_PATTERN = Pattern.compile("\\[(/?)(\\w+)((?:\\s+\\w+=[^\\s\\]]+)*)]|([^\\[]+)");
-    private static final Set<String> STYLE_TAGS = Set.of("b", "i", "u", "s", "o", "color", "font_size");
+    private static final Set<String> STYLE_TAGS = Set.of("b", "i", "u", "s", "o", "color", "font_size", "left", "hcenter", "right", "top", "vcenter", "bottom");
 
     public static List<BBNode> parse(String input) {
         Deque<List<BBNode>> childrenStack = new ArrayDeque<>();
@@ -100,6 +101,12 @@ public class BBCodeParser {
                 if (raw == null) yield base;
                 yield base.withColor(Color.fromString(raw));
             }
+            case "left" -> base.withHorizontalAlignment(GuiText.TextHorizontalAlignment.Left);
+            case "hcenter" -> base.withHorizontalAlignment(GuiText.TextHorizontalAlignment.Center);
+            case "right" -> base.withHorizontalAlignment(GuiText.TextHorizontalAlignment.Right);
+            case "top" -> base.withVerticalAlignment(GuiText.TextVerticalAlignment.Top);
+            case "vcenter" -> base.withVerticalAlignment(GuiText.TextVerticalAlignment.Center);
+            case "bottom" -> base.withVerticalAlignment(GuiText.TextVerticalAlignment.Bottom);
             default -> base;
         };
     }

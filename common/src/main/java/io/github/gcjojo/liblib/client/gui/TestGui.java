@@ -128,10 +128,11 @@ public class TestGui extends GuiScreen {
         richText.setPosition(new Vec2(this.width * 0.5f, this.height * 0.7f));
         richText.setHorizontalAlignment(GuiText.TextHorizontalAlignment.Center);
         richText.setVerticalAlignment(GuiText.TextVerticalAlignment.Center);
-        richText.setTextWidth(100);
-        richText.setDrawnCharacters(50);
+        //richText.setTextWidth(100);
+        //richText.setDrawnCharacters(50);
         char c = richText.getLastDrawCharacter();
         richText.appendLine(Component.literal("[font_size value=27][rainbow]Énorme[/rainbow][/font_size]"));
+        richText.appendLine(Component.literal("[left]gauche[/left]\n[hcenter]centre[/hcenter]\n[right]droite[/right]\n[font_size value=27]A[/font_size][top]haut[/top] [vcenter]milieu[/vcenter] [bottom]bas[/bottom]"));
         addElement(richText);
 
         textEdit = new GuiTextEdit(this, Minecraft.getInstance().font, 160, 20, editBoxText, this::setEditBoxText);

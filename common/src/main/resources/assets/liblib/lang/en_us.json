@@ -1,4 +1,11 @@
 {
   "entity.liblib.mannequin": "Mannequin",
-  "entity.liblib.mannequin.label": "Mannequin"
+  "entity.liblib.mannequin.label": "Mannequin",
+
+  "key.categories.liblib" : "LibLib",
+
+  "key.liblib.open_test_screen" : "Open Test Screen",
+  "key.liblib.toggle_gui_pivot_drawing" : "Toggle GUI Pivot Rendering",
+  "key.liblib.toggle_gui_bounding_box_drawing" : "Toggle GUI Bounding Box Rendering",
+  "key.liblib.toggle_gui_scissors_drawing" : "Toggle GUI Scissors Rendering"
 }

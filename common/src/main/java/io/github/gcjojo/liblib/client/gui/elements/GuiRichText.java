@@ -6,7 +6,6 @@ import io.github.gcjojo.liblib.bbcode.*;
 import io.github.gcjojo.liblib.math.Color;
 import lombok.AccessLevel;
 import lombok.Getter;
-import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -27,16 +26,28 @@ public class GuiRichText extends GuiText {
     @Getter(AccessLevel.NONE)
     private List<Line> lines = new ArrayList<>();
     @Getter
-    @Setter
     private float textWidth = 0.0f;
 
     // [start, end)
-    private record Line(int start, int end, float width, float maxScale) { }
+    private record Line(int start, int end, float width, float maxScale) {
+        float topPadding() {
+            return Math.max(0.0f, 3.0f * (maxScale - 1.0f));
+        }
+
+        float height() {
+            return topPadding() + font.lineHeight * maxScale;
+        }
+    }
 
     public GuiRichText(Screen screen, Component text) {
         super(screen, text);
         this.text = text;
         refreshCharacters();
+        resize();
+    }
+
+    public void setTextWidth(float newTextWidth) {
+        this.textWidth = newTextWidth;
         resize();
     }
 
@@ -101,6 +112,7 @@ public class GuiRichText extends GuiText {
                 start = i + 1;
                 width = 0.0f;
                 maxScale = 0.0f;
+                continue;
             }
 
             width += charWidth;
@@ -118,14 +130,32 @@ public class GuiRichText extends GuiText {
     }
 
     public float computeTextHeight() {
-        float maxHeight = 0.0f;
-        for(Line line : lines) maxHeight = Math.max(maxHeight, line.maxScale());
-        return maxHeight;
+        float height = 0.0f;
+        for(Line line : lines) height += line.height();
+        return height;
     }
 
     public void resize() {
         lines = computeLines();
         setSize(new Vec2(computeTextWidth(), computeTextHeight()));
+    }
+
+    private static float multiplier(TextHorizontalAlignment alignment) {
+        return switch (alignment) {
+            case Left -> 0.0f;
+            case Center -> 0.5f;
+            case Right -> 1.0f;
+        };
+    }
+
+    private static float verticalOffset(StyledChar c, float maxScale) {
+        float diff = maxScale - c.style().scale();
+        if (c.style().vAlign() == null) return BASELINE * diff;
+        return switch (c.style().vAlign()) {
+            case Top -> 0.0f;
+            case Center -> font.lineHeight * diff * 0.5f;
+            case Bottom -> font.lineHeight * diff;
+        };
     }
 
     @Override
@@ -135,6 +165,7 @@ public class GuiRichText extends GuiText {
 
     @Override
     public char getLastDrawCharacter() {
+        if (styledCharacters.isEmpty()) return '\0';
         if (drawnCharacters > -1 && drawnCharacters < styledCharacters.size())
             return styledCharacters.get(drawnCharacters).character();
         return styledCharacters.getLast().character();
@@ -160,15 +191,20 @@ public class GuiRichText extends GuiText {
         float cursorY = -getHeight() * verticalMultiplier;
 
         for(Line line : lines) {
+            cursorY += line.topPadding();
             // -line.width() -> alignment per line / -getWidth() -> alignment as a block
-            float cursorX = -line.width() * horizontalMultiplier;
+            TextHorizontalAlignment lineAlign = line.start() < line.end()
+                    ? styledCharacters.get(line.start()).style().hAlign() : null;
+            float lineMultiplier = lineAlign != null ? multiplier(lineAlign) : horizontalMultiplier;
+            float blockWidth = Math.max(textWidth, getWidth());
+            float cursorX = -blockWidth * horizontalMultiplier + (blockWidth - line.width()) * lineMultiplier;
 
             for(int i = line.start(); i < line.end(); i++) {
                 if(drawnCharacters > -1 && i > drawnCharacters) return;
 
                 StyledChar c = styledCharacters.get(i);
                 float fontScale = c.style().scale();
-                float baselineOffset = BASELINE * (line.maxScale() - fontScale);
+                float baselineOffset = verticalOffset(c, line.maxScale());
 
                 TextEffect.CharTransform transform = TextEffects.combine(c.effects(), i, time,
                         c.style().color() != null ? c.style().color() : Color.WHITE);

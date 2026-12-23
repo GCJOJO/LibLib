@@ -73,7 +73,7 @@ public class GuiProgressBar extends GuiElement {
     }
 
     public float getProgressBarLength() {
-        return (this.currentValue / Math.abs(endValue - startValue)) * (float) length;
+        return (currentValue - startValue) / Math.abs(endValue - startValue) * (float) length;
     }
 
     public float getContentsWidth() {
