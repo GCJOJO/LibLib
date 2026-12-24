@@ -80,4 +80,12 @@ public class Color {
     public int getColorInt() {
         return FastColor.ARGB32.color(alpha, red, green, blue);
     }
+
+    public static Color copy(Color color) {
+        return new Color(color);
+    }
+
+    public Color copy() {
+        return new Color(this);
+    }
 }
