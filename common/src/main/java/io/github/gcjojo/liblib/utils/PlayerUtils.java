@@ -65,7 +65,7 @@ public class PlayerUtils {
 
     public static Map<ResourceLocation, Integer> compareInventories(ServerLevel level, Map<ResourceLocation, Integer> amountsA, Map<ResourceLocation, Integer> amountsB) {
         Map<ResourceLocation, Integer> difference = new HashMap<>();
-        if (amountsA.isEmpty() || amountsB.isEmpty() || amountsA.equals(amountsB)) return difference;
+        if (amountsA.equals(amountsB)) return difference;
 
         /*LibLib.getLogger().info("Amounts a");
         amountsA.forEach((itemId, amountA) -> LibLib.getLogger().info("    -{}x{}", amountA, itemId));
@@ -81,17 +81,8 @@ public class PlayerUtils {
         }
 
         allItems.forEach(itemId -> {
-            if (!amountsA.containsKey(itemId) || amountsA.get(itemId) == 0) {
-                difference.put(itemId, amountsB.get(itemId));
-                return;
-            } else if (!amountsB.containsKey(itemId) || amountsB.get(itemId) == 0) {
-                difference.put(itemId, -amountsA.get(itemId));
-                return;
-            }
-
-            int amountA = amountsA.get(itemId);
-            int amountB = amountsB.get(itemId);
-            difference.put(itemId, amountB - amountA);
+            int delta = amountsB.getOrDefault(itemId, 0) - amountsA.getOrDefault(itemId, 0);
+            if (delta != 0) difference.put(itemId, delta);
         });
 
         return difference;

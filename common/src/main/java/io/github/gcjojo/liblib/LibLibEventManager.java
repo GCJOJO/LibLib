@@ -41,6 +41,8 @@ public class LibLibEventManager {
             LibLib.getPlayerDataManager().copyPlayer(oldPlayer, newPlayer);
         });
 
+        TickEvent.SERVER_POST.register(server -> currentTick++);
+
         TickEvent.PLAYER_POST.register(player -> {
             tickPlayerChunks(player);
             tickPlayerInventories(player);
