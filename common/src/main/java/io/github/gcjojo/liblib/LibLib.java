@@ -77,11 +77,6 @@ public final class LibLib {
         TickEvent.SERVER_POST.register(CameraChunkLoader::tick);
         PlayerEvent.PLAYER_QUIT.register(CameraChunkLoader::forget);
 
-        LibLibEvents.PLAYER_INVENTORY_CHANGED.register((player, inventoryDifference) -> {
-            getLogger().info("{}'s inventory has changed :", player.getName().getString());
-            inventoryDifference.forEach((itemId, amountDelta) -> getLogger().info("    {}x{}", amountDelta, itemId));
-        });
-
         LibLibNetwork.registerPayloadTypes();
 
         LibLibEntities.init();
