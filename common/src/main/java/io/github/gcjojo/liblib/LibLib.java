@@ -1,17 +1,14 @@
 package io.github.gcjojo.liblib;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.event.events.common.TickEvent;
 import io.github.gcjojo.liblib.api.BlablaLibAPI;
 import io.github.gcjojo.liblib.api.CutsceneLibAPI;
 import io.github.gcjojo.liblib.api.QuestsLibAPI;
-import io.github.gcjojo.liblib.commands.CameraCommand;
-import io.github.gcjojo.liblib.commands.FadeCommand;
-import io.github.gcjojo.liblib.commands.HideGUICommand;
-import io.github.gcjojo.liblib.commands.LockInputCommand;
+import io.github.gcjojo.liblib.commands.*;
 import io.github.gcjojo.liblib.entity.LibLibEntities;
-import io.github.gcjojo.liblib.events.LibLibEvents;
 import io.github.gcjojo.liblib.factory.PlayerDataRegistry;
 import io.github.gcjojo.liblib.network.LibLibNetwork;
 import io.github.gcjojo.liblib.tween.TweenManager;
@@ -19,9 +16,13 @@ import io.github.gcjojo.liblib.utils.PlayerDataManager;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceLocation;
 import org.incendo.cloud.CommandManager;
 import org.incendo.cloud.annotations.AnnotationParser;
+import org.incendo.cloud.exception.CommandExecutionException;
+import org.incendo.cloud.exception.handling.ExceptionHandler;
+import org.incendo.cloud.permission.PredicatePermission;
 import org.slf4j.Logger;
 
 import java.util.Arrays;
@@ -84,6 +85,16 @@ public final class LibLib {
 
     public static void registerCommands(CommandManager<CommandSourceStack> commandManager) {
         AnnotationParser<CommandSourceStack> annotationParser = new AnnotationParser<>(commandManager, CommandSourceStack.class);
+        annotationParser.registerBuilderModifier(Commands.GameMasterOnly.class, (annotation, builder) ->
+                builder.permission(PredicatePermission.of(source -> source.hasPermission(2))));
+
+        commandManager.exceptionController()
+                .registerHandler(CommandExecutionException.class,
+                        ExceptionHandler.unwrappingHandler(CommandSyntaxException.class))
+                .registerHandler(CommandSyntaxException.class, context ->
+                        context.context().sender().sendFailure(
+                                ComponentUtils.fromMessage(context.exception().getRawMessage())));
+
         annotationParser.parse(new CameraCommand());
         annotationParser.parse(new HideGUICommand());
         annotationParser.parse(new LockInputCommand());

@@ -7,5 +7,14 @@
   "key.liblib.open_test_screen" : "Open Test Screen",
   "key.liblib.toggle_gui_pivot_drawing" : "Toggle GUI Pivot Rendering",
   "key.liblib.toggle_gui_bounding_box_drawing" : "Toggle GUI Bounding Box Rendering",
-  "key.liblib.toggle_gui_scissors_drawing" : "Toggle GUI Scissors Rendering"
+  "key.liblib.toggle_gui_scissors_drawing" : "Toggle GUI Scissors Rendering",
+
+  "commands.liblib.hide.hud.hidden": "HUD hidden for %s player(s)",
+  "commands.liblib.hide.hud.shown": "HUD shown for %s player(s)",
+  "commands.liblib.hide.hand.hidden": "Hand hidden for %s player(s)",
+  "commands.liblib.hide.hand.shown": "Hand shown for %s player(s)",
+  "commands.liblib.input.keyboard.locked": "Keyboard locked for %s player(s)",
+  "commands.liblib.input.keyboard.unlocked": "Keyboard unlocked for %s player(s)",
+  "commands.liblib.input.mouse.locked": "Mouse locked for %s player(s)",
+  "commands.liblib.input.mouse.unlocked": "Mouse unlocked for %s player(s)"
 }

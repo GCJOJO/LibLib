@@ -12,7 +12,6 @@ import org.incendo.cloud.annotation.specifier.Range;
 import org.incendo.cloud.annotations.Argument;
 import org.incendo.cloud.annotations.Command;
 import org.incendo.cloud.annotations.Default;
-import org.incendo.cloud.annotations.Permission;
 import org.incendo.cloud.minecraft.modded.data.MultiplePlayerSelector;
 
 import java.util.Collection;
@@ -20,7 +19,7 @@ import java.util.Collection;
 public class FadeCommand {
 
     @Command("fade push <target> <layer> <red> <green> <blue> <alpha> <easeTime> [easeType] [easeFunction]")
-    @Permission("select.op_level.2")
+    @Commands.GameMasterOnly
     public void fade(CommandSourceStack sourceStack, @Argument("target") MultiplePlayerSelector playerSelector,
                      @Argument("layer") int layer,
                      @Argument("red") @Range(min = "0", max = "255") int startRed, @Argument("green") @Range(min = "0", max = "255") int startGreen, @Argument("blue") @Range(min = "0", max = "255") int startBlue, @Argument("alpha") @Range(min = "0", max = "255") int startAlpha,
@@ -39,7 +38,7 @@ public class FadeCommand {
     }
 
     @Command("fade push <target> <layer> from <startRed> <startGreen> <startBlue> <startAlpha> to <endRed> <endGreen> <endBlue> <endAlpha> <easeTime> [easeType] [easeFunction]")
-    @Permission("select.op_level.2")
+    @Commands.GameMasterOnly
     public void fadeFromTo(CommandSourceStack sourceStack, @Argument("target") MultiplePlayerSelector playerSelector,
                            @Argument("layer") int layer,
                            @Argument("startRed") @Range(min = "0", max = "255") int startRed, @Argument("startGreen") @Range(min = "0", max = "255") int startGreen, @Argument("startBlue") @Range(min = "0", max = "255") int startBlue, @Argument("startAlpha") @Range(min = "0", max = "255") int startAlpha,
@@ -60,7 +59,7 @@ public class FadeCommand {
     }
 
     @Command("fade clear <target> <layer>")
-    @Permission("select.op_level.2")
+    @Commands.GameMasterOnly
     public void clearFade(CommandSourceStack sourceStack, @Argument("target") MultiplePlayerSelector playerSelector,
                      @Argument("layer") int layer) throws CommandSyntaxException {
 
@@ -73,7 +72,7 @@ public class FadeCommand {
     }
 
     @Command("fade clear <target> all")
-    @Permission("select.op_level.2")
+    @Commands.GameMasterOnly
     public void clearAllFade(CommandSourceStack sourceStack, @Argument("target") MultiplePlayerSelector playerSelector) throws CommandSyntaxException {
         Collection<ServerPlayer> players = playerSelector.values();
 
