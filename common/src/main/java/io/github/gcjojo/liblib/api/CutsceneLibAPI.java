@@ -12,7 +12,7 @@ import java.util.Collection;
 @SuppressWarnings("unused")
 public abstract class CutsceneLibAPI {
     public static Event<CutsceneCompleted> CUTSCENE_COMPLETED = EventFactory.createLoop();
-    public static Event<CutsceneCompleted> LOCAL_CUTSCENE_COMPLETED = EventFactory.createLoop();
+    public static Event<LocalCutsceneCompleted> LOCAL_CUTSCENE_COMPLETED = EventFactory.createLoop();
 
     public abstract void playCutsceneLocal(ResourceLocation cutsceneId);
     public abstract void playCutsceneLocal(ResourceLocation cutsceneId, Vec3 anchorPosition, Vector3f anchorRotation);
