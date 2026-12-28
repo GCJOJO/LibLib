@@ -15,3 +15,9 @@ dependencies {
     modImplementation "org.incendo:cloud-minecraft-extras:${cloud_version}"
     modImplementation "org.incendo:cloud-annotations:${cloud_annotations_version}"
 }
+
+processResources {
+    from(rootProject.files('LICENSE.txt', 'COPYING.txt', 'THIRD_PARTY_LICENSES.txt')) {
+        into 'META-INF/licenses/liblib'
+    }
+}

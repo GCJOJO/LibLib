@@ -9,8 +9,14 @@ import java.util.regex.Pattern;
 
 // Ok là j'avoue j'ai demandé de l'aide à ClaudeSlop
 public class BBCodeParser {
-    private static final Pattern TOKEN_PATTERN = Pattern.compile("\\[(/?)(\\w+)((?:\\s+\\w+=[^\\s\\]]+)*)]|([^\\[]+)");
+    private static final Pattern TOKEN_PATTERN = Pattern.compile("\\[(/?)(\\w+)((?:\\s+\\w+=[^\\s\\]]+)*)]|([^\\[]+|\\[)");
     private static final Set<String> STYLE_TAGS = Set.of("b", "i", "u", "s", "o", "color", "font_size", "left", "hcenter", "right", "top", "vcenter", "bottom");
+    private static final Set<String> EFFECT_TAGS = Set.of("shake", "wave", "tornado", "rainbow", "gradient");
+
+    public static boolean isKnownTag(String tagName) {
+        String name = tagName.toLowerCase();
+        return STYLE_TAGS.contains(name) || EFFECT_TAGS.contains(name) || BBCodeEffectRegistry.isRegistered(name);
+    }
 
     public static List<BBNode> parse(String input) {
         Deque<List<BBNode>> childrenStack = new ArrayDeque<>();
@@ -25,8 +31,8 @@ public class BBCodeParser {
             String rawParams = matcher.group(3);
             String plainText = matcher.group(4);
 
-            if (plainText != null) {
-                childrenStack.peek().add(new BBNode.TextNode(plainText));
+            if (plainText != null || !isKnownTag(tagName)) {
+                childrenStack.peek().add(new BBNode.TextNode(matcher.group()));
                 continue;
             }
 

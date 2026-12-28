@@ -16,6 +16,10 @@ public class BBCodeEffectRegistry {
         return factory != null ? factory.create(params) : null;
     }
 
+    public static boolean isRegistered(String tagName) {
+        return registry.containsKey(tagName.toLowerCase());
+    }
+
     @FunctionalInterface
     public interface EffectFactory {
         TextEffect create(Map<String, String> params);

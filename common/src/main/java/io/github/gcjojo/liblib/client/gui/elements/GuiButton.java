@@ -106,9 +106,11 @@ public class GuiButton extends GuiElement {
     @Override
     protected void drawContents(GuiGraphics graphics, double mouseX, double mouseY, float partialTick) {
         if (isMouseOver(mouseX, mouseY) && isActive) {
+            inactiveNineSlice.setVisible(false);
             activeNineSlice.setVisible(false);
             hoveredNineSlice.setVisible(true);
         } else if (isActive) {
+            inactiveNineSlice.setVisible(false);
             activeNineSlice.setVisible(true);
             hoveredNineSlice.setVisible(false);
         } else {
@@ -125,6 +127,7 @@ public class GuiButton extends GuiElement {
 
     @Override
     protected boolean mouseClickedContent(double mouseX, double mouseY, int button) {
+        if(!isActive) return super.mouseClickedContent(mouseX, mouseY, button);
         if (button == GLFW.GLFW_MOUSE_BUTTON_1 && callback != null) {
             callback.onGuiButtonClicked();
             return true;

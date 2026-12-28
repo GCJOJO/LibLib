@@ -10,7 +10,7 @@
   "contact": {
     "homepage": ""
   },
-  "license": "MIT",
+  "license": "LGPL-3.0-only",
   "icon": "assets/liblib/icon.png",
   "environment": "*",
   "entrypoints": {
