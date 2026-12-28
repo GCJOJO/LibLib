@@ -70,7 +70,7 @@ Licensed under the Apache License, Version 2.0.
 The full text is at the end of this file.
 
 ==============================================================================
-Apache License, Version 2.0 (GeantyRef, idb-keyval)
+Apache License, Version 2.0 (GeantyRef)
 ==============================================================================
 
                                  Apache License
